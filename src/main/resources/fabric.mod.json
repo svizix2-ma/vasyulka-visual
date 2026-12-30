@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "vasyulka",
+  "version": "${version}",
+  "name": "Vasyulka Visuals",
+  "description": "Небо, туман, частицы, HUD, freelook и серверные помощники.",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["ru.vasyulka.VasyulkaClient"]
+  },
+  "mixins": ["vasyulka.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.19.3",
+    "minecraft": ">=26.2 <26.4",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

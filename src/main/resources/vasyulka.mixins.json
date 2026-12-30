@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "package": "ru.vasyulka.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "AttributeProbeMixin",
+    "CameraMixin",
+    "EntityTurnMixin",
+    "HandMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

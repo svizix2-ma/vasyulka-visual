@@ -1,0 +1,27 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+version = providers.gradleProperty('mod_version').get() + '+' + providers.gradleProperty('minecraft_version').get()
+
+base {
+    archivesName = 'vasyulka-visuals'
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${providers.gradleProperty('minecraft_version').get()}"
+    implementation "net.fabricmc:fabric-loader:${providers.gradleProperty('loader_version').get()}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${providers.gradleProperty('fabric_api_version').get()}"
+}
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') {
+        expand 'version': inputs.properties.version
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 25
+    options.encoding = 'UTF-8'
+}
