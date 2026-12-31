@@ -53,6 +53,12 @@ public final class Ambience {
         int fog = index(c.fogColor, FOG_COLORS);
         int distance = index(c.fogDistance, FOG_DISTANCES);
 
+        if (hasSky && c.shimmer) {
+            if (attribute == EnvironmentAttributes.SKY_COLOR) return shimmer(0f);
+            if (attribute == EnvironmentAttributes.FOG_COLOR && fog == 0) return shimmer(0.12f);
+        }
+        if (hasSky && c.stars && attribute == EnvironmentAttributes.STAR_BRIGHTNESS) return 1.0f;
+
         if (attribute == EnvironmentAttributes.SKY_COLOR) {
             if (sky != 0) return SKY_COLORS[sky];
             if (time != 0) return TIME_SKY[time];
@@ -77,6 +83,12 @@ public final class Ambience {
             if (attribute == EnvironmentAttributes.SUNRISE_SUNSET_COLOR) return time == 2 ? 0x80FF9050 : 0;
         }
         return original;
+    }
+
+    /** Цвет, медленно переливающийся по кругу (полный круг примерно за 40 секунд). */
+    private static int shimmer(float shift) {
+        float hue = (System.currentTimeMillis() % 40_000L / 40_000f + shift) % 1f;
+        return 0xFF000000 | java.awt.Color.HSBtoRGB(hue, 0.55f, 0.72f);
     }
 
     static void tick(Minecraft client) {

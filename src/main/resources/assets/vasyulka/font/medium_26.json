@@ -1,0 +1,18 @@
+{
+ "providers": [
+  {
+   "type": "ttf",
+   "file": "vasyulka:inter_medium.ttf",
+   "size": 11,
+   "oversample": 2.364,
+   "shift": [
+    0,
+    0
+   ]
+  },
+  {
+   "type": "reference",
+   "id": "minecraft:default"
+  }
+ ]
+}

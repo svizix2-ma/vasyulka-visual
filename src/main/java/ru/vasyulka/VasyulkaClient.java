@@ -3,8 +3,11 @@ package ru.vasyulka;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
@@ -14,12 +17,9 @@ import net.minecraft.world.phys.EntityHitResult;
 public final class VasyulkaClient implements ClientModInitializer {
     public static Config config = new Config();
 
-    private static KeyMapping menu;
-    private static KeyMapping freelook;
-    private static KeyMapping friend;
-    private static KeyMapping price;
-    private static final KeyMapping[] COMMANDS = new KeyMapping[4];
-    private static final KeyMapping[] TIMERS = new KeyMapping[2];
+    static KeyMapping menuKey;
+    static KeyMapping freelookKey;
+    static KeyMapping friendKey;
 
     @Override
     public void onInitializeClient() {
@@ -27,18 +27,21 @@ public final class VasyulkaClient implements ClientModInitializer {
 
         KeyMapping.Category category = KeyMapping.Category.register(
                 Identifier.fromNamespaceAndPath("vasyulka", "main"));
-        int none = InputConstants.UNKNOWN.getValue();
 
-        menu = key("menu", InputConstants.KEY_RSHIFT, category);
-        freelook = key("freelook", InputConstants.KEY_LALT, category);
-        friend = key("friend", none, category);
-        price = key("price", none, category);
-        for (int i = 0; i < COMMANDS.length; i++) COMMANDS[i] = key("command" + (i + 1), none, category);
-        for (int i = 0; i < TIMERS.length; i++) TIMERS[i] = key("timer" + (i + 1), none, category);
+        menuKey = key("menu", InputConstants.KEY_RSHIFT, category);
+        freelookKey = key("freelook", InputConstants.KEY_LALT, category);
+        friendKey = key("friend", InputConstants.UNKNOWN.getValue(), category);
+        Modules.init(category);
 
-        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("vasyulka", "hud"),
+        // Рисуем под чатом, чтобы панели его не закрывали.
+        HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT,
+                Identifier.fromNamespaceAndPath("vasyulka", "hud"),
                 (graphics, delta) -> VisualHud.draw(graphics));
 
+        ItemTooltipCallback.EVENT.register((stack, context, type, lines) -> Helpers.tooltip(stack, lines));
+        ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+            if (!overlay) Helpers.chat(message.getString());
+        });
         ClientTickEvents.END_CLIENT_TICK.register(this::tick);
     }
 
@@ -47,24 +50,24 @@ public final class VasyulkaClient implements ClientModInitializer {
     }
 
     private void tick(Minecraft client) {
-        Freelook.tick(client, freelook.isDown());
+        Freelook.tick(client, config.freelook && freelookKey.isDown());
         if (client.player == null || client.level == null) return;
 
-        while (menu.consumeClick()) client.gui.setScreen(new MenuScreen());
-        while (friend.consumeClick()) {
+        while (menuKey.consumeClick()) client.gui.setScreen(new MenuScreen());
+        while (friendKey.consumeClick()) {
             if (client.hitResult instanceof EntityHitResult hit && hit.getEntity() instanceof Player target) {
                 config.toggleFriend(target.getScoreboardName());
             }
         }
-        while (price.consumeClick()) Helpers.price(client);
-        for (int i = 0; i < COMMANDS.length; i++) {
-            while (COMMANDS[i].consumeClick()) Helpers.command(client, i);
-        }
-        for (int i = 0; i < TIMERS.length; i++) {
-            while (TIMERS[i].consumeClick()) Helpers.toggleTimer(client, i);
+        for (Modules.Module module : Modules.ALL) {
+            while (module.key().consumeClick()) Modules.press(module);
         }
 
+        Helpers.tick(client);
         Ambience.tick(client);
-        if (config.aurora) Aurora.tick(client);
+        if (client.isPaused()) return;
+        if (config.aurora) Aurora.aurora(client);
+        if (config.nebula) Aurora.nebula(client);
+        JumpCircles.tick(client);
     }
 }

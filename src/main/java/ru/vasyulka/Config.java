@@ -12,46 +12,55 @@ import java.util.List;
 
 /** Настройки. Три слота: config/vasyulka-1.json ... vasyulka-3.json. */
 public final class Config {
-    public static final class TimerPreset {
-        public String name;
-        public int seconds;
-
-        public TimerPreset(String name, int seconds) {
-            this.name = name;
-            this.seconds = seconds;
-        }
-    }
-
     public static final class Profile {
         public String serverContains;
         public List<String> commands;
         public String priceCommand;
-        public List<TimerPreset> timers;
 
         public Profile(String serverContains) {
             this.serverContains = serverContains;
             this.commands = new ArrayList<>(List.of("spawn", "home", "ah", "balance"));
             this.priceCommand = "ah search {item}";
-            this.timers = new ArrayList<>(List.of(
-                    new TimerPreset("Таймер 1", 60),
-                    new TimerPreset("Таймер 2", 300)));
         }
     }
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
     public transient int slot = 1;
+
+    // небо и атмосфера
     public int sky;
     public boolean aurora;
+    public boolean nebula;
+    public boolean shimmer;
+    public boolean stars;
     public int time;
     public int weather;
     public int fogColor;
     public int fogDistance;
+
+    // визуал
     public int particles;
     public int hands;
+    public boolean jumpCircles;
+    public boolean freelook = true;
+
+    // HUD
+    public int style;
+    public boolean hudWatermark = true;
+    public boolean hudTarget = true;
     public boolean hudEffects = true;
     public boolean hudArmor = true;
+    public boolean hudBinds = true;
     public boolean hudCooldowns = true;
+
+    // помощники
+    public boolean auctionPrice = true;
+    public boolean chatTimers = true;
+    public boolean itemCounter = true;
+    public int trapSeconds = 15;
+    public int plastSeconds = 20;
+
     public List<String> friends = new ArrayList<>();
     public List<Profile> profiles = new ArrayList<>(List.of(
             new Profile("funtime"),
@@ -97,12 +106,25 @@ public final class Config {
     }
 
     public void save() {
+        write(slot);
         try {
-            Files.writeString(file(slot), GSON.toJson(this));
             Files.writeString(dir().resolve("vasyulka-slot.txt"), Integer.toString(slot));
         } catch (IOException e) {
             System.err.println("[Vasyulka] Не удалось сохранить конфиг: " + e.getMessage());
         }
+    }
+
+    /** Записывает текущие настройки в другой слот, не переключаясь на него. */
+    public void write(int target) {
+        try {
+            Files.writeString(file(target), GSON.toJson(this));
+        } catch (IOException e) {
+            System.err.println("[Vasyulka] Не удалось сохранить конфиг: " + e.getMessage());
+        }
+    }
+
+    public boolean isFriend(String name) {
+        return friends.stream().anyMatch(friend -> friend.equalsIgnoreCase(name));
     }
 
     public void toggleFriend(String name) {
